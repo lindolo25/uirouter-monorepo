@@ -209,7 +209,8 @@ const config: Config = {
       title: 'UI-Router',
       style: 'dark',
       logo: {
-        alt: 'UI-Router',
+        // Decorative: the navbar title next to it already says "UI-Router".
+        alt: '',
         src: 'img/logo.svg',
       },
       items: [

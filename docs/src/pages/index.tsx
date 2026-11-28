@@ -11,28 +11,32 @@ export default function Home(): ReactNode {
   const { siteConfig } = useDocusaurusContext();
   return (
     <Layout description={siteConfig.tagline}>
-      <header className="hero hero--primary">
-        <div className="container">
-          <Heading as="h1" className="hero__title">
-            {siteConfig.title}
-          </Heading>
-          <p className="hero__subtitle">{siteConfig.tagline}</p>
+      {/* The introduction is part of the main content, so "Skip to main
+          content" lands on it rather than skipping past it. */}
+      <main>
+        <header className="hero hero--primary">
+          <div className="container">
+            <Heading as="h1" className="hero__title">
+              {siteConfig.title}
+            </Heading>
+            <p className="hero__subtitle">{siteConfig.tagline}</p>
+            <p>
+              UI-Router models an application as a tree of states. Each state can
+              define a URL, views, and the data it needs, and UI-Router manages the
+              transitions between them.
+            </p>
+            <Link className="button button--secondary button--lg" to="/about">
+              Learn about UI-Router
+            </Link>
+          </div>
+        </header>
+        <div className="container margin-vert--xl">
+          <FrameworkSelector />
           <p>
-            UI-Router models an application as a tree of states. Each state can
-            define a URL, views, and the data it needs, and UI-Router manages the
-            transitions between them.
+            Building on UI-Router directly, or looking for more features? See{' '}
+            <Link to="/core">UI-Router Core</Link> and the <Link to="/plugins">plugins</Link>.
           </p>
-          <Link className="button button--secondary button--lg" to="/about">
-            Learn about UI-Router
-          </Link>
         </div>
-      </header>
-      <main className="container margin-vert--xl">
-        <FrameworkSelector />
-        <p>
-          Building on UI-Router directly, or looking for more features? See{' '}
-          <Link to="/core">UI-Router Core</Link> and the <Link to="/plugins">plugins</Link>.
-        </p>
       </main>
     </Layout>
   );
