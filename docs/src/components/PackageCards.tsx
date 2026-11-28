@@ -2,7 +2,9 @@ import type { ReactNode } from 'react';
 import Link from '@docusaurus/Link';
 import { useVersionLine, type PackageEntry } from '@site/src/data/packages';
 
-function PackageCard({ pkg }: { pkg: PackageEntry }): ReactNode {
+type HeadingLevel = 'h2' | 'h3';
+
+function PackageCard({ pkg, headingLevel: H }: { pkg: PackageEntry; headingLevel: HeadingLevel }): ReactNode {
   const versionLine = useVersionLine(pkg.id);
   const headingId = `package-${pkg.id}`;
   const hasLinks = pkg.docs || pkg.api || pkg.externalDocs;
@@ -11,9 +13,9 @@ function PackageCard({ pkg }: { pkg: PackageEntry }): ReactNode {
       <article className="card shadow--md" style={{ height: '100%' }} aria-labelledby={headingId}>
         <div className="card__body">
           {/* Plain heading: the theme Heading adds an anchor link to each card. */}
-          <h3 id={headingId} className="margin-bottom--xs">
+          <H id={headingId} className="margin-bottom--xs">
             {pkg.title}
-          </h3>
+          </H>
           <p className="margin-bottom--xs">{pkg.description}</p>
           <small>
             <code>{pkg.name}</code> {versionLine}
@@ -48,12 +50,20 @@ function PackageCard({ pkg }: { pkg: PackageEntry }): ReactNode {
 }
 
 // A row of package cards: name, description, version line, and links to the
-// package's docs. Used on the home page and the section landing pages.
-export default function PackageCards({ packages }: { packages: PackageEntry[] }): ReactNode {
+// package's docs. Used on the home page and the section landing pages. Card
+// titles are h3 by default; pages without an h2 above the cards pass "h2" so
+// heading levels only increase by one.
+export default function PackageCards({
+  packages,
+  headingLevel = 'h3',
+}: {
+  packages: PackageEntry[];
+  headingLevel?: HeadingLevel;
+}): ReactNode {
   return (
     <div className="row">
       {packages.map((pkg) => (
-        <PackageCard key={pkg.id} pkg={pkg} />
+        <PackageCard key={pkg.id} pkg={pkg} headingLevel={headingLevel} />
       ))}
     </div>
   );
