@@ -197,7 +197,7 @@ workflow run, axe report, timing log).
 | Generator | Docusaurus 3.10.2 (React 18.3.1) | |
 | Theme / plugins | `@docusaurus/preset-classic` 3.10.2, `typedoc-plugin-frontmatter` 1.3.3, `@easyops-cn/docusaurus-search-local` 0.55.3 | |
 | TypeDoc bridge | `docusaurus-plugin-typedoc` 1.4.3, `typedoc-plugin-markdown` 4.14.1, TypeDoc 0.28.20 (root pin) | |
-| Prototype branch and commit | `docs/prototype-docusaurus` (in progress) | |
+| Prototype branch and commit | `docs/prototype-docusaurus` at `55e445dc5` | |
 
 ### Gates
 
@@ -213,20 +213,96 @@ workflow run, axe report, timing log).
 
 | Criterion | Weight | Docusaurus (1-5) | Weighted | Starlight (1-5) | Weighted | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| C1 Authoring | 20 | | | | | |
-| C2 TypeDoc | 20 | | | | | |
-| C3 Versioning | 15 | | | | | |
-| C4 Accessibility | 15 | | | | | |
-| C5 Search | 10 | | | | | |
-| C6 Monorepo fit | 10 | | | | | |
-| C7 Build time | 5 | | | | | |
-| C8 Deployment | 5 | | | | | |
-| **Total** | **100** | | | | | |
+| C1 Authoring | 20 | 4 | 80 | | | C1 notes; `docs/plugins/frontMatter.ts` |
+| C2 TypeDoc | 20 | 4 | 80 | | | C2 notes; `docs/sidebars/` |
+| C3 Versioning | 15 | 4 | 60 | | | C3 notes; Core 6.1.3 release simulation |
+| C4 Accessibility | 15 | 2 | 30 | | | C4 notes; axe-core 4.13.0 run |
+| C5 Search | 10 | 4 | 40 | | | C5 notes; browser query tests |
+| C6 Monorepo fit | 10 | 3 | 30 | | | C6 notes |
+| C7 Build time | 5 | 5 | 25 | | | C7 notes; three timed runs each |
+| C8 Deployment | 5 | 3 | 15 | | | C8 notes; fork deployment |
+| **Total** | **100** | | **360** | | | of 500 |
+
+#### Docusaurus score rationale
+
+Scored against the anchors above at `55e445dc5`. All five gates pass.
+
+- **C1 = 4.** Meets the 5 anchor in effect: front matter is validated at build
+  time, tabs and partials are built in, and errors name the file and line.
+  Held to 4 because the front matter check is custom code rather than built
+  in, MDX's strictness forced workarounds for imported content (escaping,
+  plain-Markdown release notes, README cleanups), and code samples are not
+  checked.
+- **C2 = 4.** API pages are first-class in navigation and search, symbol links
+  are checked by the broken-link check, and adding a package is one list entry
+  plus a sidebar file. Held to 4 by issues specific to Docusaurus and its
+  TypeDoc bridge: the bridge logs TypeDoc errors without failing the build,
+  MDX's strictness required escaping and failed on content imported from
+  packages, Docusaurus drops `_`-prefixed paths, and unlisted pages needed an
+  extra plugin to keep the sidebar. Core's pages duplicated in framework
+  packages and unresolved links between packages come from TypeDoc
+  configuration and are not counted (see "Applies to both candidates").
+- **C3 = 4.** Independent version lines per package are supported directly
+  and release notes come from changelogs (5 anchor). Held to 4 because
+  snapshots commit generated API pages (a G3 exception), the version picker
+  needed a custom navbar item, links to Core are not versioned, and the
+  snapshot layout is fixed.
+- **C4 = 2.** The theme passed after small fixes to the prototype's own pages,
+  and keyboard use works. Serious contrast failures remain from the starter
+  palette and the chosen code theme (configurable), and the search plugin has
+  critical ARIA violations that configuration cannot fix, so the 3 anchor ("no
+  serious or critical violations after small, documented fixes") is not met.
+  Expected to reach 3 or more with a compliant palette and code theme and a
+  fixed or replaced search UI.
+- **C5 = 4.** Local search finds `StateService` and `uiSref` first and scopes
+  results by package (5 anchor). Held to 4 because concept queries rank guides
+  below API pages (`resolve`: Features page 24th), the index is about 14 MB,
+  and search only works in production builds. Duplicate results from
+  re-exported Core pages (which also enlarge the index) are a shared
+  configuration issue and are not counted.
+- **C6 = 3.** Joins the root workspace, with documented exceptions: React is
+  pinned to the root's hoisted 18.3.1, one shared package (`parse5`) changed,
+  over 800 packages were added, docs are outside Turbo and syncpack, and a
+  theme file is ejected. Repeated cache failures, including one build that
+  passed with wrong output, are a significant maintenance concern; the
+  built-site check mitigates but does not remove it.
+- **C7 = 5.** Clean build 42.5 s (under 1 minute); live reload 0.7 s (under 2
+  seconds).
+- **C8 = 3.** Artifact deployment works with Pages-only permissions; previews
+  are downloadable artifacts, because GitHub Pages cannot host per-pull-request
+  previews.
 
 ### Prototype notes
 
-Observations recorded while building, to support scoring. Unscored until both
-prototypes are complete.
+Observations recorded while building, to support scoring.
+
+#### Applies to both candidates
+
+These come from the packages' TypeDoc configuration and content, or from
+GitHub Pages, not from the site generator. Both prototypes read the same
+`typedoc.json` files and content, so these issues are recorded once and do not
+count against either candidate's score.
+
+- **Core duplicated in framework packages.** Angular and React end
+  `src/index.ts` with `export * from '@uirouter/core'`, and their
+  `tsconfig.docgen.json` maps Core to its source, so TypeDoc documents Core's
+  symbols as theirs (Angular 285 pages and React 274 versus Core's 243). The
+  current HTML API docs show the same duplication. It also triples search
+  results for Core symbols and enlarges search indexes. Possible fix in
+  configuration: treat Core's source as external in those packages'
+  `typedoc.json`.
+- **Links between packages.** Each package is generated separately, so
+  references to another package's types render as plain code. TypeDoc options
+  (a combined multi-package run, or link mappings) decide this.
+- **Legacy `[[Symbol]]` links.** TypeDoc dropped this syntax in 0.23; Core had
+  657, Angular 61 (converted), React 52 (not converted). They render as
+  literal text in any generator.
+- **Content cleanups.** Package READMEs and changelogs contained HTML badge
+  blocks, relative links, and links without URLs that had to be fixed or
+  handled; Angular's README heading, with a build badge, is its API page
+  title.
+- **Previews on GitHub Pages.** Pages cannot host per-pull-request previews;
+  previews are downloadable artifacts unless another host is used.
 
 #### Docusaurus: C1 Authoring ergonomics
 
