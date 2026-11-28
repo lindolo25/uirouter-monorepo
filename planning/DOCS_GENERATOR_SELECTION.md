@@ -384,6 +384,40 @@ release notes from each `CHANGELOG.md`, a test "21.x" snapshot of Angular
   rather than naming the package; changing it needs a customized theme
   component.
 
+#### Docusaurus: C4 Accessibility
+
+Scope tested: axe-core 4.13.0 (WCAG 2.1 A and AA, plus best-practice rules
+including heading order) in Chromium through Playwright on the home page, a
+section landing page, a guide, the Features page, an API landing page, an API
+class page, the search results page, and the open search dropdown; plus a
+keyboard-only walkthrough. Light mode only (the color mode switch is
+disabled).
+
+- **Fixed in the prototype's own code.** Section landing pages jumped from h1 to
+  h3 card titles (cards now take a heading level); the navbar logo's alt text
+  repeated the title next to it (now empty, decorative); the home page
+  introduction was outside `<main>`, so "Skip to main content" skipped it (now
+  inside). The theme `Heading` component adds an anchor link to every heading,
+  which had to be avoided for card titles.
+- **Color contrast (serious), from configurable choices.** Most failures are
+  the `oneLight` code theme's token colors (contrast 2.46 to 3.93; 147 of 160
+  failures on an API page). The starter green `#2e8555` fails on the dark
+  navbar (active link, 3.36) and on light gray (inline code and active sidebar
+  item, 4.07 to 4.25). The search plugin's shortcut hint fails on the dark
+  navbar (3.45). Choosing the palette and a code theme that meet 4.5:1 should
+  clear these; the palette is a placeholder until the prototype is approved.
+- **Search plugin issues (critical and moderate), not fixable by
+  configuration.** The search dropdown's input lacks `aria-controls` and its
+  listbox contains links (both critical); the results page has an unlabeled
+  context `<select>` (critical) and no `main` landmark. Fixing them would mean
+  customizing the plugin's components or contributing upstream.
+- **Keyboard.** The skip link is first and moves focus to the main content;
+  the tab order is logical with visible focus on every stop; Ctrl+K focuses
+  search and arrow keys plus Enter open a result; sidebar categories toggle
+  with Enter. With a single version the version picker renders as a plain
+  link, so the keyboard behavior of its dropdown is untested.
+- **Not tested.** Screen readers, the mobile navigation menu, and dark mode.
+
 #### Docusaurus: C5 Search
 
 Scope tested: `@easyops-cn/docusaurus-search-local` 0.55.3 over Core, Angular,
@@ -461,6 +495,24 @@ Playwright) against the built site.
   contain stray control characters that make tools treat the HTML as binary.
   They are not in the generated Markdown or the source. Not investigated
   further.
+
+#### Docusaurus: C7 Build time
+
+Measured on a 16-core Linux machine with Node 24.19.0 and npm 11.17.0, with
+four package sections (Core, Angular, React, Angular Hybrid), their API
+reference and release notes, and search.
+
+- **Clean production build:** 43.7, 42.3, and 42.5 seconds; median 42.5 s.
+  Each run started without the cache, build output, or generated API pages and
+  release notes. TypeDoc runs for every package on every build, so adding the
+  remaining packages will add to this.
+- **Dev server start to first page:** 18.2, 14.2, and 14.0 seconds; median
+  14.2 s.
+- **Live reload after editing a guide:** 0.7, 1.7, and 0.7 seconds; median
+  0.7 s.
+- **Reliability** affects build time in practice: after configuration changes,
+  builds sometimes failed until the cache was cleared or the build was rerun
+  (C6).
 
 #### Docusaurus: C8 Deployment and previews
 
