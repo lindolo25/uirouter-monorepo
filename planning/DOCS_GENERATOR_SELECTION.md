@@ -195,7 +195,7 @@ workflow run, axe report, timing log).
 | | Docusaurus | Starlight |
 | --- | --- | --- |
 | Generator | Docusaurus 3.10.2 (React 18.3.1) | |
-| Theme / plugins | `@docusaurus/preset-classic` 3.10.2, `typedoc-plugin-frontmatter` 1.3.3 | |
+| Theme / plugins | `@docusaurus/preset-classic` 3.10.2, `typedoc-plugin-frontmatter` 1.3.3, `@easyops-cn/docusaurus-search-local` 0.55.3 | |
 | TypeDoc bridge | `docusaurus-plugin-typedoc` 1.4.3, `typedoc-plugin-markdown` 4.14.1, TypeDoc 0.28.20 (root pin) | |
 | Prototype branch and commit | `docs/prototype-docusaurus` (in progress) | |
 
@@ -203,11 +203,11 @@ workflow run, axe report, timing log).
 
 | Gate | Docusaurus | Starlight |
 | --- | --- | --- |
-| G1 Static artifact deploy | | |
+| G1 Static artifact deploy | Pass: `.github/workflows/docs.yml` builds in a read-only job and deploys the uploaded artifact with `actions/deploy-pages` through the `github-pages` environment (Pages-only permissions, no branch push, nothing committed). Deployed successfully from a fork's `main` by manual run. | |
 | G2 One TypeDoc source | Pass: each package's `typedoc.json` is loaded through TypeDoc's `options`; the site config adds only output settings (`sanitizeComments`, frontmatter). Angular Hybrid's new `typedoc.json` is also in `tools/generate-api-docs.mjs`, so CI's `docs` job (`npm run docs:verify`, 5 projects) uses the same configuration. | |
 | G3 Generated files stay out of Git | Pass for current versions: `docs/.gitignore` covers `build/`, `.docusaurus/`, and each package's generated `packages/<id>/api/` and `release-notes.md`. A version snapshot would commit generated API pages (see C3 notes). | |
 | G4 Broken links fail the build | Pass: `onBrokenLinks`, `onBrokenAnchors`, and `onBrokenMarkdownLinks` set to `throw`; real broken links in generated API pages failed the build (see C2 notes). | |
-| G5 Pinned, offline-capable build | | |
+| G5 Pinned, offline-capable build | Pass: after removing all generated files and the cache, the build and the built-site check succeeded with networking disabled (`unshare -rn`). Search is local; no external service or account. | |
 
 ### Scores
 
@@ -461,6 +461,50 @@ Playwright) against the built site.
   contain stray control characters that make tools treat the HTML as binary.
   They are not in the generated Markdown or the source. Not investigated
   further.
+
+#### Docusaurus: C8 Deployment and previews
+
+Scope tested: `.github/workflows/docs.yml` and `docs/scripts/verify-build.mjs`,
+run locally for seven scenarios and on GitHub from a fork, including a real
+GitHub Pages deployment.
+
+- **Workflow shape.** A read-only build job (pinned Node and npm, `npm ci`,
+  `docusaurus build`, built-site check) and a deploy job with only
+  `pages: write` and `id-token: write` in the `github-pages` environment. All
+  actions are pinned to commit SHAs. It runs for pull requests and pushes to
+  `main` that change the site or its inputs (package sources, `typedoc.json`,
+  `package.json`, `CHANGELOG.md`), and on manual runs.
+- **Deploys are manual.** Only a manual run on `main` uploads the Pages
+  artifact and deploys; pull requests and pushes to `main` build and check
+  only. Maintainers deploy after a release (feature and release pull requests
+  merged) or after a docs correction; the root README's release section lists
+  this step. A deployment publishes everything on `main`, including merged but
+  unreleased docs of other packages (accepted for the current, small number of
+  concurrent changes).
+- **Previews are artifacts.** Pull requests upload the built site as a
+  downloadable `docs-preview` artifact to serve locally. GitHub Pages cannot
+  host per-pull-request previews; a browsable preview URL would need another
+  host and account. This applies to both candidates.
+- **Built-site check.** Because one build passed with inconsistent output (C6),
+  `verify-build.mjs` checks the result: every package version in the
+  browser-side site data has a built page showing its version label, an API
+  reference, and a search index, plus required general pages. Damaging the
+  output three ways (stale site data, missing version picker, missing search
+  index) made it fail, listing each problem.
+- **Scenarios verified locally.** Clean build from no generated files; offline
+  build with the deployment base URL; a broken link and a missing front matter
+  field each failing the build; a simulated Release Please major release
+  (`package.json` and `CHANGELOG.md`) matching the workflow's path filters and
+  updating the version picker, home page card, and release notes.
+- **Verified on GitHub from a fork.** Pull request build with the preview
+  artifact and a skipped deploy; manual run on `main` deploying to the fork's
+  GitHub Pages site.
+- **Base URL per host.** GitHub Pages serves a repository under its name
+  (`/ui-router/` for `ui-router/ui-router`, `/uirouter-monorepo/` for the fork),
+  set with the `DOCS_BASE_URL` variable. Absolute metadata URLs (canonical
+  links, sitemap) still use the configured `url`. Serving the new site at the
+  domain root means moving the custom domain or publishing into the
+  `ui-router/ui-router.github.io` repository: a switchover decision.
 
 ### Criteria changes after building started
 
